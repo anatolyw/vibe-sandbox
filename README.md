@@ -11,6 +11,8 @@ This setup gives you:
 - host Oh My Zsh (and plugins like git) reused inside the container
 - simple start/stop
 - a clean image-based base you can use with agents such as Mistral Vibe, OpenCode, Kilo, etc.
+- [Vibe Ticket Tracker](https://github.com/anatolyw/vibe-ticket-tracker) preinstalled (UI and MCP). A local-first ticket tracker built for vibe coders.
+- [Graphify](https://github.com/Graphify-Labs/graphify) preinstalled (`graphify` CLI + optional `graphify-mcp`) so every `HOST_PROJECT_DIR` can keep a local code knowledge graph for OpenCode sessions — see [docs/graphify.md](docs/graphify.md)
 
 ## Pre-requisites
 
@@ -35,6 +37,7 @@ docker compose exec vibe zsh
 
 # Inside the container you are already in /workspace (your project).
 # OpenCode is preinstalled in the image (PATH is set via .bash_profile).
+# Graphify CLI is also preinstalled (uv tool → ~/.local/bin, on PATH).
 #
 # First-time / provider setup:
 #   opencode
@@ -46,9 +49,15 @@ docker compose exec vibe zsh
 # (mounted into ~/.config|~/.local/share|~/.local/state|~/.cache/opencode) so they
 # survive image rebuilds and container recreates. LLM keys in .env are also available.
 #
+# Graphify (code knowledge graph for agents) — full guide: docs/graphify.md
+#   graphify opencode install --project   # AGENTS.md + plugin + skill (do NOT use bare graphify install)
+#   graphify .                            # build graphify-out/ once
+#   graphify update .                     # after code changes (incremental)
+#   /graphify .                           # same from inside an OpenCode session
+#
 # Other agent CLIs (Kilo, Mistral Vibe, …) are not baked in by default. Add them
-# to the Dockerfile the same way as OpenCode (see the comment block there), then
-# mount their config/cache dirs under .vibe-home if you need persistence across rebuilds.
+# to the Dockerfile the same way as OpenCode, then mount their config/cache dirs
+# under .vibe-home if you need persistence across rebuilds.
 
 # Stop
 ./stop.sh
@@ -77,10 +86,11 @@ Activate necessary MCP configuration in [./.vibe-home/opencode/config/opencode.j
 
 | Topic | Recommendation |
 |-|-|
+| Graphify | Preinstalled. Wire per project with `graphify opencode install --project`, build once with `graphify .`, keep current with `graphify update .` or `graphify hook install`. Details: [docs/graphify.md](docs/graphify.md) |
 | Swift / Xcode | Docker cannot run the real Xcode toolchain. Use related Xcode MCP |
 | Git identity | `~/.ssh` is mounted read-only for push/fetch. Set `user.name` / `user.email` inside the container (or via env) if commits should not use the image defaults. |
 | Secrets | Never put API keys in the image or in git. Keep using `.env` + `env_file` only; `.env` is already in `.gitignore`. |
-| Multiple projects | Point `HOST_PROJECT_DIR` at another tree and recreate/restart the container, or use a separate Compose project directory. |
+| Multiple projects | Point `HOST_PROJECT_DIR` at another tree and recreate/restart the container, or use a separate Compose project directory. Re-run Graphify project install + build graph if needed. |
 | Network isolation | The container has internet (needed for LLM APIs). Tighten later with a custom network / firewall if you need it. |
 | File ownership | Default process uid is `1000` (`node`). On Docker Desktop (macOS) this is usually fine. On Linux set `UID`/`GID` in `.env` to your host ids if you want bind-mounted files owned by your user. |
 | Container restart | `restart: unless-stopped` keeps the sandbox available after Docker daemon restarts. |
@@ -106,6 +116,10 @@ echo $ZSH                                   # /home/node/.oh-my-zsh
 la                                          # alias from bash_profile
 type glo                                    # git plugin function
 echo $LANG                                  # should be *UTF-8*
+
+# Graphify (preinstalled in image)
+graphify --version
+which graphify                              # should be under /home/node/.local/bin
 ```
 
 ## Docker compose reference for OpenCode volumes

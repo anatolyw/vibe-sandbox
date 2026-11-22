@@ -8,3 +8,6 @@ alias ...='cd ../..'
 
 # OpenCode CLI (installed in the image under $HOME/.opencode/bin)
 export PATH="$PATH:$HOME/.opencode/bin"
+
+# uv tools (graphify, graphify-mcp, …) – installed under ~/.local/bin in the image
+export PATH="$HOME/.local/bin:$PATH"

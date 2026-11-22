@@ -85,7 +85,24 @@ RUN mkdir -p \
       /home/node/.cache \
       /home/node/.config \
       /home/node/.local/share \
-      /home/node/.local/state
+      /home/node/.local/state \
+      /home/node/.local/bin
+
+# ---------- uv + Graphify (code knowledge graph for agents) ----------
+# Official package is graphifyy (double-y); CLI command is still `graphify`.
+# Installed as a uv tool so it is always on PATH for any HOST_PROJECT_DIR mount.
+# Requires Python 3.11.5+; uv manages its own interpreter.
+# Extras:
+#   mcp       – local graphify-mcp server
+#   openai    – OpenAI-compatible backends (Hetzner, OpenAI, vLLM, …)
+#   anthropic – Claude / ANTHROPIC_API_KEY backends
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
+ && export PATH="/home/node/.local/bin:$PATH" \
+ && uv tool install --python 3.12 "graphifyy[mcp,openai,anthropic]" \
+ && graphify --version
+
+# Ensure uv tool binaries are on PATH for interactive shells and non-login exec
+ENV PATH="/home/node/.local/bin:$PATH"
 
 # ---------- Agent CLIs ----------
 RUN curl -fsSL https://opencode.ai/v2/install | bash
