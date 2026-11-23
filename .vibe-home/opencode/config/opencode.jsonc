@@ -41,6 +41,27 @@
         "url": "{env:XCODE_MCP_URL}",
         "disabled": false,
         "oauth": false
+      },
+      "playwright": {
+        "type": "local",
+        "command": [
+          "playwright-mcp",
+          "--headless",
+          "--browser",
+          "chromium",
+          "--no-sandbox"
+        ],
+        "timeout": 120000,
+        "disabled": false
+      },
+      "searxng": {
+        "type": "local",
+        "command": ["mcp-searxng"],
+        "environment": {
+          "SEARXNG_URL": "http://searxng:8080"
+        },
+        "disabled": false,
+        "codemode": false
       }
     }
   }

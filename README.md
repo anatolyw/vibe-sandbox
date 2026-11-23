@@ -12,6 +12,8 @@ This setup gives you:
 - simple start/stop
 - a clean image-based base you can use with agents such as Mistral Vibe, OpenCode, Kilo, etc.
 - [Vibe Ticket Tracker](https://github.com/anatolyw/vibe-ticket-tracker) preinstalled (UI and MCP). A local-first ticket tracker built for vibe coders.
+- [SearXNG](https://docs.searxng.org/) - web search. Dedicated service in docker compose. SearXNG MCP is added to the `vibe` container as `mcp-searxng` npm package. See [docs/searxng-web-search.md](docs/searxng-web-search.md).
+- [Playwright](https://playwright.dev/) preinstalled (CLI, MCP, etc.). Used for Front-End e2e. MCP is used for web fetch - see [docs/playwright-web-fetch.md](docs/playwright-web-fetch.md). 
 - [Graphify](https://github.com/Graphify-Labs/graphify) preinstalled (`graphify` CLI + optional `graphify-mcp`) so every `HOST_PROJECT_DIR` can keep a local code knowledge graph for OpenCode sessions — see [docs/graphify.md](docs/graphify.md)
 
 ## Pre-requisites

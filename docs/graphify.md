@@ -61,6 +61,8 @@ Prefer `--project` for real repos so rules and the plugin travel with the code.
 
 ## Recommended workflow (graph always current)
 
+**Note**: `graphify` requires OpenAI endpoint. If you use one unsupported by the tool, follow [ai-endpoint-howto.md](./ai-endpoint-howto.md)
+
 ### 1. Build the graph once
 
 Inside the container (or via OpenCode):

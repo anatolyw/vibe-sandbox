@@ -1,4 +1,25 @@
 services:
+
+  searxng:
+    image: searxng/searxng:latest
+    container_name: vibe-searxng
+    restart: unless-stopped
+
+    environment:
+      # Internal Docker network address
+      SEARXNG_BASE_URL: http://searxng:8080/
+      SEARXNG_SECRET: ${SEARXNG_SECRET}
+
+    volumes:
+      # Persistent SearXNG configuration
+      - ./.vibe-home/searxng:/etc/searxng:rw
+
+      # Persistent cache
+      - searxng-cache:/var/cache/searxng
+
+    # No ports published to macOS.
+    # Accessible only through Docker networking.
+
   vibe:
     build:
       context: dockerfiles
@@ -76,3 +97,6 @@ services:
         limits:
           cpus: "4"
           memory: 8G
+
+volumes:
+  searxng-cache:

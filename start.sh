@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 mkdir -p .vibe-home
 # OpenCode persistence dirs (mounted into the container; must exist before compose up)
 mkdir -p \
+  .vibe-home/searxng \
   .vibe-home/opencode/config \
   .vibe-home/opencode/share \
   .vibe-home/opencode/state \
