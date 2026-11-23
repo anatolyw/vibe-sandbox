@@ -147,6 +147,7 @@ Example OpenCode MCP entry (add to `.vibe-home/opencode/config/opencode.jsonc` o
 "graphify-local": {
   "type": "local",
   "command": ["graphify-mcp", "/workspace/graphify-out/graph.json"],
+  "protocol": "legacy",
   "disabled": false
 }
 ```
