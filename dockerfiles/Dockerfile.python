@@ -1,0 +1,270 @@
+FROM node:22-bookworm
+
+# ---------- system packages ----------
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        locales \
+        zsh \
+        git \
+        curl \
+        ca-certificates \
+        openssh-client \
+        less \
+        vim-tiny \
+        unzip \
+        zip \
+        build-essential \
+        python3 \
+        mc \
+        fonts-noto-color-emoji \
+        # Playwright / Xvfb deps \
+        xvfb \
+        libnss3 \
+        libatk1.0-0 \
+        libatk-bridge2.0-0 \
+        libcups2 \
+        libxcomposite1 \
+        libxdamage1 \
+        libxrandr2 \
+        libgbm1 \
+        libpango-1.0-0 \
+        libcairo2 \
+        libasound2 \
+        libxshmfence1 \
+        libx11-xcb1 \
+        fonts-liberation \
+        libdrm2 \
+        libxkbcommon0 \
+        libwayland-client0 \
+        libgtk-3-0 \
+        libdbus-1-3 \
+        libxtst6 \
+    && sed -i 's/# *en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen \
+    && locale-gen \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV LANG=en_US.UTF-8 \
+    LC_ALL=en_US.UTF-8
+
+# Make zsh the default shell for the node user
+RUN chsh -s /bin/zsh node
+
+# ====================================================================
+# Python 3.12 + Poetry
+# ====================================================================
+# Install pyenv build dependencies, pyenv itself, and Python 3.12
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        make \
+        build-essential \
+        libssl-dev \
+        zlib1g-dev \
+        libbz2-dev \
+        libreadline-dev \
+        libsqlite3-dev \
+        wget \
+        curl \
+        llvm \
+        libncursesw5-dev \
+        xz-utils \
+        tk-dev \
+        libxml2-dev \
+        libxmlsec1-dev \
+        libffi-dev \
+        liblzma-dev \
+    && git clone --depth 1 https://github.com/pyenv/pyenv.git /opt/pyenv \
+    && export PYENV_ROOT="/opt/pyenv" \
+    && export PATH="$PYENV_ROOT/bin:$PYENV_ROOT/shims:$PATH" \
+    && pyenv install 3.12.9 \
+    && pyenv global 3.12.9 \
+    && ln -sf /opt/pyenv/versions/3.12.9/bin/python3.12 /usr/local/bin/python3.12 \
+    && ln -sf /opt/pyenv/versions/3.12.9/bin/pip3.12 /usr/local/bin/pip3.12 \
+    && apt-get remove -y --purge make llvm libssl-dev zlib1g-dev \
+           libbz2-dev libreadline-dev libsqlite3-dev libncursesw5-dev \
+           xz-utils tk-dev libxml2-dev libxmlsec1-dev libffi-dev liblzma-dev \
+    && apt-get autoremove -y \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV PYENV_ROOT=/opt/pyenv
+ENV PATH="/opt/pyenv/bin:/opt/pyenv/shims:${PATH}"
+
+RUN python3.12 --version \
+    && python3.12 -c "import ssl, bz2, sqlite3, ctypes, lzma; print('Python runtime OK')"
+
+# ====================================================================
+# Playwright (as root)
+# Install system deps + browsers once, into a shared location
+# ====================================================================
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+
+RUN mkdir -p /ms-playwright \
+ && npx -y playwright@1.64.1 install --with-deps chromium firefox webkit \
+ && chmod -R 777 /ms-playwright
+
+# (optional) also keep the classic cache location working
+RUN mkdir -p /home/node/.cache \
+ && ln -s /ms-playwright /home/node/.cache/ms-playwright \
+ && chown -R node:node /home/node/.cache
+
+# ====================================================================
+# Playwright MCP
+# Dedicated browser revision for the pinned MCP release.
+# ====================================================================
+ARG PLAYWRIGHT_MCP_VERSION=0.0.86
+ARG PLAYWRIGHT_MCP_BROWSER_VERSION=1.66.0-alpha-2026-11-18
+RUN npm install -g "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}" \
+ && npx -y "playwright@${PLAYWRIGHT_MCP_BROWSER_VERSION}" install chromium \
+ && chmod -R 777 /ms-playwright
+
+# ====================================================================
+# SearXNG MCP
+# ====================================================================
+ARG SEARXNG_MCP_VERSION=2.11.0
+RUN npm install -g "mcp-searxng@${SEARXNG_MCP_VERSION}"
+
+# ====================================================================
+# pnpm install (as root)
+# ====================================================================
+ARG PNPM_VERSION=10.24.0
+
+RUN corepack enable \
+    && corepack prepare "pnpm@${PNPM_VERSION}" --activate \
+    && pnpm --version
+
+# ====================================================================
+# Ticket Tracker CLI/MCP (as root)
+# ====================================================================
+RUN npm install -g vibe-ticket-tracker
+
+# ====================================================================
+# Copy Start script
+# ====================================================================
+COPY ./start.sh /usr/local/bin/start.sh
+RUN chmod +x /usr/local/bin/start.sh
+
+# ====================================================================
+# USER-SPECIFIC (node user)
+# ====================================================================
+USER node
+ENV HOME=/home/node \
+    SHELL=/bin/zsh \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+
+WORKDIR /workspace
+ENV npm_config_cache=/home/node/.npm
+
+# Pre-create XDG base dirs as the node user
+RUN mkdir -p \
+      /home/node/.cache \
+      /home/node/.config \
+      /home/node/.local/share \
+      /home/node/.local/state \
+      /home/node/.local/bin
+
+# Install Poetry (global, for python3.12)
+ENV PATH="/home/node/.local/bin:$PATH"
+
+RUN curl -sSL https://install.python-poetry.org | python3.12 - \
+    && poetry --version
+
+# Configure Poetry: no per-project venvs, shared cache
+RUN poetry config virtualenvs.create false \
+    && poetry config cache-dir /home/node/.cache/pypoetry
+
+# Ensure python3.12 + pip3.12 are on PATH for non-login shells
+RUN echo 'export PYENV_ROOT="/opt/pyenv"' >> /home/node/.profile \
+    && echo 'export PATH="$PYENV_ROOT/bin:$PYENV_ROOT/shims:$PATH"' >> /home/node/.profile \
+    && echo 'eval "$(pyenv init --path)"' >> /home/node/.profile \
+    && echo 'eval "$(pyenv init -zsh)"' >> /home/node/.zshrc
+
+# ---------- uv + Graphify (code knowledge graph for agents) ----------
+# Official package is graphifyy (double-y); CLI command is still `graphify`.
+# Installed as a uv tool so it is always on PATH for any HOST_PROJECT_DIR mount.
+# Requires Python 3.11.5+; uv manages its own interpreter.
+# Extras:
+#   mcp       – local graphify-mcp server
+#   openai    – OpenAI-compatible backends (Hetzner, OpenAI, vLLM, …)
+#   anthropic – Claude / ANTHROPIC_API_KEY backends
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
+ && export PATH="/home/node/.local/bin:$PATH" \
+ && uv tool install --python 3.12 "graphifyy[mcp,openai,anthropic]" \
+ && graphify --version
+
+# Ensure uv tool binaries are on PATH for interactive shells
+ENV PATH="/home/node/.local/bin:$PATH"
+
+# ====================================================================
+# pnpm install
+# ====================================================================
+ENV PNPM_HOME=/home/node/.local/share/pnpm
+ENV PATH="${PNPM_HOME}:${PATH}"
+
+RUN mkdir -p "${PNPM_HOME}/store" \
+    && pnpm config set store-dir "${PNPM_HOME}/store"
+
+# ====================================================================
+# Agent CLIs
+# ====================================================================
+RUN curl -fsSL https://opencode.ai/v2/install | bash
+
+# ====================================================================
+# Playwright env
+# For full/headful rendering via Xvfb
+# ====================================================================
+ENV DISPLAY=:99
+
+CMD ["start.sh"]
+
+
+# ====================================================================
+# Run the following checks inside container.
+# ====================================================================    
+# $ whoami
+# node
+# $ which python3.12
+# /opt/pyenv/shims/python3.12
+# $ python3.12 --version
+# Python 3.12.9
+# $ which pyenv
+# /opt/pyenv/bin/pyenv
+# $ pyenv --version
+# pyenv 2.8.15
+# $ node --version
+# v22.23.5
+# $ npm --version
+# 10.9.9
+# $ corepack --version
+# 0.36.0
+# $ pnpm --version
+# 12.23.0
+# $ which poetry
+# /home/node/.local/bin/poetry
+# $ poetry --version
+# Poetry (version 2.5.2)
+# $ python3.12 -c "import ssl, bz2, sqlite3, ctypes, lzma; print('Python runtime OK')"
+# Python runtime OK
+# $ poetry config --list
+# cache-dir = "/home/node/.cache/pypoetry"
+# data-dir = "/home/node/.local/share/pypoetry"
+# installer.builtin-uninstall = false
+# installer.max-workers = null
+# installer.no-binary = null
+# installer.only-binary = null
+# installer.parallel = true
+# installer.re-resolve = false
+# keyring.enabled = true
+# python.installation-dir = "{data-dir}/python"  # /home/node/.local/share/pypoetry/python
+# requests.max-retries = 0
+# solver.lazy-wheel = true
+# solver.min-release-age = 0
+# solver.min-release-age-exclude = null
+# solver.min-release-age-exclude-source = null
+# system-git-client = false
+# virtualenvs.create = false
+# virtualenvs.in-project = null
+# virtualenvs.options.always-copy = false
+# virtualenvs.options.no-pip = false
+# virtualenvs.options.system-site-packages = false
+# virtualenvs.path = "{cache-dir}/virtualenvs"  # /home/node/.cache/pypoetry/virtualenvs
+# virtualenvs.prompt = "{project_name}-py{python_version}"
+# virtualenvs.use-poetry-python = false

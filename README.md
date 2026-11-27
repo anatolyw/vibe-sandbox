@@ -30,7 +30,7 @@ This setup gives you:
 # Adjust in `docker-compose.yml` ports, which you want to expose. See example inside.
 
 # Start (builds image if Dockerfile or context changed)
-./start.sh
+./start.sh # or ./start-python.sh # IMPORTANT: use once to copy proper Dockerfile in place!
 # or
 docker compose up -d --build
 

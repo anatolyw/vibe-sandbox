@@ -38,7 +38,9 @@ services:
 
     # Optional port mapping for local debugging (e.g. OpenCode web UI, etc.)
     ports:
-      - "61000:61000"
+      - "61000:61000"  # vibe-ticket-tracker UI
+      - "5173:5173"    # vite UI dev server – optional; only needed for local debugging
+      - "8000:8000"    # typical backend API – optional; only needed for local debugging
 
     env_file:
       - .env

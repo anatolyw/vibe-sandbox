@@ -14,6 +14,9 @@ mkdir -p \
   .vibe-home/opencode/plan
 chmod -R u+rwX .vibe-home
 
+echo "Copying default Dockerfile to dockerfiles/Dockerfile..."
+cp ./dockerfiles/Dockerfile.default ./dockerfiles/Dockerfile
+
 echo "Starting vibe container (build if needed)..."
 docker compose up -d --build
 
