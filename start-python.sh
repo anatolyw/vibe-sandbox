@@ -4,6 +4,7 @@ cd "$(dirname "$0")"
 
 # Ensure the agent home directory exists and is writable by the container user
 mkdir -p .vibe-home
+
 # OpenCode persistence dirs (mounted into the container; must exist before compose up)
 mkdir -p \
   .vibe-home/searxng \
@@ -12,6 +13,7 @@ mkdir -p \
   .vibe-home/opencode/state \
   .vibe-home/opencode/cache \
   .vibe-home/opencode/plan
+
 chmod -R u+rwX .vibe-home
 
 echo "Copying Python Dev Dockerfile to dockerfiles/Dockerfile..."

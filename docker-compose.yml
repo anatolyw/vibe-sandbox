@@ -78,8 +78,11 @@ services:
       - ${HOST_M2_DIR}:/home/node/.m2:rw
 
       # OpenCode persistence (survive image rebuild / container recreate)
-      # auth.json + sessions/conversations live under share; global config under config;
-      # state (model prefs, prompt history) under state; package cache under cache.
+      # OpenCode 2.x stores OAuth credentials, API keys, sessions and
+      # conversations in the SQLite database under share.
+      # OpenCode 1.x used auth.json for credentials.
+      # Global config under config; runtime state under state;
+      # package cache under cache.
       # Only the opencode *subdir* is mounted — parents (.cache, .config, .local/…)
       # stay image-owned (created as node in the Dockerfile) so oh-my-zsh and other
       # tools can still write siblings like ~/.cache/oh-my-zsh.
