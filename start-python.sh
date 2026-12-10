@@ -17,7 +17,7 @@ mkdir -p \
 chmod -R u+rwX .vibe-home
 
 echo "Copying Python Dev Dockerfile to dockerfiles/Dockerfile..."
-cp ./dockerfiles/Dockerfile.python ./dockerfiles/Dockerfile
+cp ./dockerfiles/Dockerfile.python-3-14 ./dockerfiles/Dockerfile
 
 echo "Starting vibe container (build if needed)..."
 docker compose up -d --build

@@ -4,6 +4,8 @@ Safe container for vibe coding
 
 > **Security:** see [docs/security_review.md](docs/security_review.md) for the threat model, `rw` mount analysis, and hardening recommendations.
 
+See [TODOs](./TODOs.md) for open issues.
+
 This setup gives you:
 - write access limited to the configured project folder
 - LLM keys and MCP endpoints via .env
