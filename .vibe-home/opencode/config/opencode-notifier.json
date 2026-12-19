@@ -1,0 +1,75 @@
+
+{
+  "sound": false,
+  "notification": false,
+  "bell": true,
+  "suppressWhenFocused": false,
+  "showProjectName": true,
+  "showSessionTitle": true,
+  "minDuration": 0,
+  "deferCompleteUntilChildrenIdle": true,
+
+  "command": {
+    "enabled": true,
+    "path": "/usr/local/bin/node",
+    "args": [
+      "/home/node/.config/opencode/opencode-notifier.mjs",
+      "{event}",
+      "{message}",
+      "{projectName}",
+      "{sessionID}"
+    ],
+    "minDuration": 0
+  },
+
+  "events": {
+    "permission": {
+      "bell": true,
+      "command": true
+    },
+    "question": {
+      "bell": true,
+      "command": true
+    },
+    "complete": {
+      "bell": true,
+      "command": true
+    },
+    "error": {
+      "bell": true,
+      "command": true
+    },
+    "plan_exit": {
+      "bell": true,
+      "command": true
+    },
+    "subagent_complete": {
+      "bell": false,
+      "command": false
+    },
+    "user_cancelled": {
+      "bell": false,
+      "command": false
+    },
+    "session_started": {
+      "bell": false,
+      "command": false
+    },
+    "user_message": {
+      "bell": false,
+      "command": false
+    },
+    "client_connected": {
+      "bell": false,
+      "command": false
+    }
+  },
+
+  "messages": {
+    "permission": "OpenCode needs your permission in {projectName}.",
+    "question": "OpenCode has a question for you in {projectName}.",
+    "complete": "OpenCode has completed the task in {projectName}.",
+    "error": "OpenCode encountered an error in {projectName}.",
+    "plan_exit": "The implementation plan for {projectName} is ready for review."
+  }
+}

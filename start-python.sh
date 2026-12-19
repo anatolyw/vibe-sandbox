@@ -16,8 +16,17 @@ mkdir -p \
 
 chmod -R u+rwX .vibe-home
 
+# ---------- Start notification service ----------
+
+./scripts/start-notifier.sh || \
+    echo "WARNING: Notification service startup failed."
+
+# ---------- Prepare Dockerfile ----------
+
 echo "Copying Python Dev Dockerfile to dockerfiles/Dockerfile..."
 cp ./dockerfiles/Dockerfile.python-3-14 ./dockerfiles/Dockerfile
+
+# ---------- Start Docker ----------
 
 echo "Starting vibe container (build if needed)..."
 docker compose up -d --build

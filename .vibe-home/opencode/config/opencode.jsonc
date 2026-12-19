@@ -1,5 +1,8 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    "@mohak34/opencode-notifier@latest"
+  ],
   "skills": [".agents/skills"],
   "mcp": {
     "servers": {

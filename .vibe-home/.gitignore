@@ -16,6 +16,9 @@
 # Track only explicitly allowed configuration files.
 opencode/config/**
 !opencode/config/opencode.jsonc
+!opencode/config/cli.json
+!opencode/config/opencode-notifier.json
+!opencode/config/opencode-notifier.mjs
 
 # Allow traversal to the tracked skill file.
 !opencode/config/skills/
